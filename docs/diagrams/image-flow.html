@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Exact image flow</title>
+<title>Image flow</title>
 <style>
   :root {
     --bg: #f5f6f8;
@@ -36,84 +36,59 @@
     color: var(--ink);
     font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
-  .page { max-width: 1240px; margin: 0 auto; padding: 34px 22px 48px; }
-  h1 { margin: 0; font-size: 23px; letter-spacing: -0.01em; }
-  header p { margin: 5px 0 0; color: var(--muted); max-width: 80ch; }
-  .hint { margin-top: 10px; color: var(--muted); font-size: 12.5px; }
+  .page { max-width: 1380px; margin: 0 auto; padding: 34px 22px 46px; }
+  h1 { margin: 0; font-size: 24px; letter-spacing: -0.015em; }
+  header p { margin: 5px 0 0; color: var(--muted); max-width: 70ch; }
 
-  .phases {
+  .phase { margin-top: 30px; --phase: var(--blue); }
+  .phase[data-phase="2"] { --phase: var(--amber); }
+  .phase[data-phase="3"] { --phase: var(--green); }
+
+  .phase-head {
     display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin: 18px 0 10px;
+    align-items: baseline;
+    gap: 10px;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 7px;
+    margin-bottom: 14px;
   }
-  .phase-pill {
-    border: 1px solid var(--line);
-    background: var(--panel);
-    border-radius: 999px;
-    padding: 5px 11px;
+  .phase-head h2 {
+    margin: 0;
     font-size: 12px;
-    color: var(--muted);
-  }
-  .phase-pill b { color: var(--ink); font-weight: 600; }
-  .phase-pill.p1 { border-color: color-mix(in srgb, var(--blue) 45%, var(--line)); }
-  .phase-pill.p2 { border-color: color-mix(in srgb, var(--amber) 45%, var(--line)); }
-  .phase-pill.p3 { border-color: color-mix(in srgb, var(--green) 45%, var(--line)); }
-
-  .table-wrap {
-    overflow-x: auto;
-    border: 1px solid var(--line);
-    border-radius: 11px;
-    background: var(--panel);
-  }
-  table {
-    width: 100%;
-    min-width: 1000px;
-    border-collapse: collapse;
-    font-size: 13px;
-  }
-  thead th {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    background: var(--panel);
-    text-align: left;
-    font-size: 11px;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
-    color: var(--muted);
-    padding: 10px 12px;
-    border-bottom: 1px solid var(--line);
-    white-space: nowrap;
-  }
-  tbody td {
-    padding: 10px 12px;
-    border-bottom: 1px solid var(--line);
-    vertical-align: top;
-  }
-  tbody tr:last-child td { border-bottom: 0; }
-  td.num { width: 40px; color: var(--muted); font-variant-numeric: tabular-nums; }
-  td.who { width: 150px; }
-  td.call { width: 300px; }
-  td.data { width: auto; }
-
-  tr.phase td {
-    background: var(--soft);
-    font-size: 10.5px;
-    font-weight: 650;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    padding: 7px 12px;
+    color: var(--phase);
   }
-  tr.phase.p1 td { color: var(--blue); }
-  tr.phase.p2 td { color: var(--amber); }
-  tr.phase.p3 td { color: var(--green); }
+  .phase-head span { color: var(--muted); font-size: 12.5px; }
 
+  .flow { display: flex; align-items: stretch; gap: 0; }
+  .node {
+    position: relative;
+    flex: 1 1 210px;
+    min-width: 200px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-top: 3px solid var(--phase);
+    border-radius: 10px;
+    padding: 13px 15px 15px;
+  }
+  .top { display: flex; align-items: center; gap: 7px; margin-bottom: 7px; }
+  .num {
+    width: 23px;
+    height: 23px;
+    border-radius: 50%;
+    border: 2px solid var(--phase);
+    color: var(--phase);
+    display: grid;
+    place-items: center;
+    font-size: 11px;
+    font-weight: 650;
+    flex: none;
+  }
   .actor {
-    display: inline-block;
     font-size: 10px;
     font-weight: 650;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.07em;
     text-transform: uppercase;
     padding: 2px 7px;
     border-radius: 999px;
@@ -121,236 +96,182 @@
     background: var(--soft);
     white-space: nowrap;
   }
-  .actor.you { background: #eef1f5; }
   .actor.browser { background: #d0ebff; }
   .actor.api { background: #e5dbff; }
-  .actor.postgres { background: #c3fae8; }
-  .actor.storage { background: #ffec99; }
   .actor.worker { background: #ffc9c9; }
-  .actor.cloudflare { background: #fff3bf; }
   .actor.client { background: #dee2e6; }
+  .actor.cloudflare { background: #fff3bf; }
 
-  code {
+  .node h3 { margin: 0; font-size: 14px; font-weight: 600; }
+  .node p { margin: 4px 0 0; color: var(--muted); font-size: 12.5px; }
+  .node code {
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 12px;
+    font-size: 11.5px;
     background: var(--soft);
     padding: 1px 4px;
     border-radius: 4px;
-    color: var(--ink);
-    overflow-wrap: anywhere;
   }
-  .call code { background: transparent; padding: 0; }
-  .muted { color: var(--muted); }
-  .hit { color: var(--green); font-weight: 600; }
-  .miss { color: var(--amber); font-weight: 600; }
-
-  .inside { margin: 6px 0 0; padding-left: 16px; }
-  .inside li { margin: 2px 0; }
-  .inside b { color: var(--ink); }
-  .one { display: inline-block; margin-left: 6px; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--blue); border: 1px solid color-mix(in srgb, var(--blue) 45%, var(--line)); border-radius: 999px; padding: 1px 6px; }
-  .notes {
+  .arrow {
+    flex: 0 0 42px;
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    margin-top: 16px;
+    place-items: center;
+    color: var(--muted);
+    font-size: 22px;
+    line-height: 1;
   }
-  .note {
+
+  .state { margin-top: 36px; padding-top: 18px; border-top: 1px solid var(--line); }
+  .state h2 { margin: 0 0 4px; font-size: 16px; }
+  .state > p { margin: 0 0 14px; color: var(--muted); }
+  .state-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .state-card {
     background: var(--panel);
     border: 1px solid var(--line);
     border-radius: 9px;
     padding: 12px 14px;
   }
-  .note h3 { margin: 0 0 3px; font-size: 13px; }
-  .note p { margin: 0; color: var(--muted); font-size: 12.5px; }
+  .state-card h3 {
+    margin: 0 0 3px;
+    font-size: 10.5px;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .state-card p { margin: 0; font-size: 13px; }
+  .state-card code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    background: var(--soft);
+    padding: 1px 4px;
+    border-radius: 4px;
+  }
 
-  .footer { margin-top: 16px; color: var(--muted); font-size: 12.5px; }
+  .footer { margin-top: 16px; color: var(--muted); font-size: 12.5px; max-width: 90ch; }
 
-  @media (max-width: 700px) {
+  @media (max-width: 900px) {
+    .flow { flex-direction: column; }
+    .arrow { flex: 0 0 28px; transform: rotate(90deg); }
+    .node { min-width: 0; }
+    .state-grid { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 560px) {
     .page { padding: 24px 16px 36px; }
-    .notes { grid-template-columns: 1fr; }
+    .state-grid { grid-template-columns: 1fr; }
+    .phase-head { flex-direction: column; gap: 2px; }
   }
   @media print {
     body { background: #fff; }
     .page { max-width: none; padding: 0; }
-    .table-wrap { border: 0; overflow: visible; }
-    table { min-width: 0; }
-    thead th { position: static; }
+    .node, .state-card { break-inside: avoid; }
   }
 </style>
 </head>
 <body>
 <main class="page">
   <header>
-    <h1>Exact image flow</h1>
-    <p>One row per action. Nothing is repeated. Each row is a real HTTP call, SQL statement, or object write, in the order it happens.</p>
-    <div class="hint">Rows 6a–6c are <strong>not</strong> browser calls. They happen inside the single <code>POST /complete</code>. A cache hit skips rows 14–18.</div>
+    <h1>Image flow</h1>
+    <p>Ten steps. The image moves once, from the browser to storage. Everything else moves data about the image.</p>
   </header>
 
-  <div class="phases">
-    <span class="phase-pill p1"><b>1.</b> Upload</span>
-    <span class="phase-pill p2"><b>2.</b> Resize</span>
-    <span class="phase-pill p3"><b>3.</b> Deliver</span>
-  </div>
-
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>#</th>
-          <th>Who</th>
-          <th>Exact call</th>
-          <th>What is written or returned</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr class="phase p1"><td colspan="4">1. Upload</td></tr>
-
-        <tr>
-          <td class="num">1</td>
-          <td class="who"><span class="actor you">You</span></td>
-          <td class="call">Select a file in the browser</td>
-          <td class="data">The browser now holds a <code>File</code>. Nothing has been sent.</td>
-        </tr>
-        <tr>
-          <td class="num">2</td>
-          <td class="who"><span class="actor browser">Browser → API</span></td>
-          <td class="call"><code>POST /v1/assets</code></td>
-          <td class="data">Body: <code>{ "fileName", "contentType", "bytes" }</code>. The API validates the type and the 20 MB cap. <strong>This <code>bytes</code> value is a claim, not a measurement.</strong></td>
-        </tr>
-        <tr>
-          <td class="num">3</td>
-          <td class="who"><span class="actor api">API → Postgres</span></td>
-          <td class="call"><code>INSERT INTO assets</code></td>
-          <td class="data"><code>id</code>, <code>public_id</code>, <code>original_key = orig/{publicId}.jpg</code>, <code>status = 'pending'</code>, the default transform list. <code>bytes</code> stays 0.</td>
-        </tr>
-        <tr>
-          <td class="num">4</td>
-          <td class="who"><span class="actor api">API → Browser</span></td>
-          <td class="call"><code>201 Created</code></td>
-          <td class="data"><code>{ publicId, upload: { url, method, headers }, expiresAt }</code>. The signed URL is valid for 10 minutes.</td>
-        </tr>
-        <tr>
-          <td class="num">5</td>
-          <td class="who"><span class="actor browser">Browser → Storage</span></td>
-          <td class="call"><code>PUT {upload.url}</code></td>
-          <td class="data">The raw bytes go to Supabase Storage at <code>orig/{publicId}.jpg</code>. The API never carries them, because Render caps request bodies at 4.5 MB.</td>
-        </tr>
-        <tr>
-          <td class="num">6</td>
-          <td class="who"><span class="actor browser">Browser → API</span></td>
-          <td class="call"><code>POST /v1/assets/{publicId}/complete</code><span class="one">one request</span></td>
-          <td class="data">
-            One browser call. The API does all of this before it answers:
-            <ul class="inside">
-              <li><b>6a</b> <code>HEAD orig/{publicId}.jpg</code> → the real size. Missing → <code>409</code>. Over the cap → delete and <code>413</code>. Queue at 50 → <code>429</code>.</li>
-              <li><b>6b</b> <code>UPDATE assets SET status='processing', bytes=size</code>; <code>INSERT INTO jobs (asset_id, transforms)</code>.</li>
-              <li><b>6c</b> <code>POST /wake</code> to the worker, fire and forget.</li>
-              <li>Returns <code>202</code> immediately. The browser does not wait for resizing.</li>
-            </ul>
-          </td>
-        </tr>
-
-        <tr class="phase p2"><td colspan="4">2. Resize</td></tr>
-
-        <tr>
-          <td class="num">7</td>
-          <td class="who"><span class="actor worker">Resize Worker</span></td>
-          <td class="call">Claim one job</td>
-          <td class="data"><code>SELECT … FOR UPDATE SKIP LOCKED</code>; <code>attempts += 1</code>, <code>lease_until = now() + 3 min</code>.</td>
-        </tr>
-        <tr>
-          <td class="num">8</td>
-          <td class="who"><span class="actor worker">Worker → Storage</span></td>
-          <td class="call"><code>GET orig/{publicId}.jpg</code></td>
-          <td class="data">One download. <code>SKCodec</code> opens it and rejects anything over 24 MP.</td>
-        </tr>
-        <tr>
-          <td class="num">9</td>
-          <td class="who"><span class="actor worker">Worker</span></td>
-          <td class="call">Decode and render</td>
-          <td class="data">Scaled decode at the largest edge needed, EXIF orientation, then one WebP encode per transform.</td>
-        </tr>
-        <tr>
-          <td class="num">10</td>
-          <td class="who"><span class="actor worker">Worker → Storage</span></td>
-          <td class="call"><code>PUT v1/{assetId}/{hash}.webp</code> × 3</td>
-          <td class="data"><code>hash = SHA256(canonical transform)[0:16]</code>. Header: <code>public, max-age=31536000, immutable</code>.</td>
-        </tr>
-        <tr>
-          <td class="num">11</td>
-          <td class="who"><span class="actor worker">Worker → Postgres</span></td>
-          <td class="call"><code>INSERT INTO variants</code>, <code>UPDATE assets</code>, <code>DELETE FROM jobs</code></td>
-          <td class="data">Three rows with <code>object_key</code>, <code>width</code>, <code>height</code>, <code>bytes</code>, <code>format</code>. <code>status = 'ready'</code>. Job is gone.</td>
-        </tr>
-
-        <tr class="phase p3"><td colspan="4">3. Deliver</td></tr>
-
-        <tr>
-          <td class="num">12</td>
-          <td class="who"><span class="actor client">Client → Cloudflare</span></td>
-          <td class="call"><code>GET /i/{publicId}/800.webp</code></td>
-          <td class="data">The Worker receives the request. No API call yet.</td>
-        </tr>
-        <tr>
-          <td class="num">13</td>
-          <td class="who"><span class="actor cloudflare">Cloudflare</span></td>
-          <td class="call"><code>caches.default.match(request)</code></td>
-          <td class="data"><span class="hit">Hit:</span> return the cached bytes. <span class="miss">Miss:</span> continue to row 14.</td>
-        </tr>
-        <tr>
-          <td class="num">14</td>
-          <td class="who"><span class="actor cloudflare">Cloudflare → API</span></td>
-          <td class="call"><code>GET /i/{publicId}/800.webp</code></td>
-          <td class="data">On a miss only. The API is the only service that knows where the object is.</td>
-        </tr>
-        <tr>
-          <td class="num">15</td>
-          <td class="who"><span class="actor api">API → Postgres</span></td>
-          <td class="call"><code>SELECT v.object_key …</code></td>
-          <td class="data">Joins <code>variants</code> and <code>assets</code> on <code>public_id</code> and the canonical transform. If the preset does not exist, see the note below.</td>
-        </tr>
-        <tr>
-          <td class="num">16</td>
-          <td class="who"><span class="actor api">API → Cloudflare</span></td>
-          <td class="call"><code>302 Location: {S3_PUBLIC_BASE}/{key}</code></td>
-          <td class="data">Header: <code>public, max-age=31536000, immutable</code>. The API sends no image bytes.</td>
-        </tr>
-        <tr>
-          <td class="num">17</td>
-          <td class="who"><span class="actor cloudflare">Cloudflare → Storage</span></td>
-          <td class="call"><code>GET {object_key}</code></td>
-          <td class="data">Follows the redirect and fetches the object from Supabase once.</td>
-        </tr>
-        <tr>
-          <td class="num">18</td>
-          <td class="who"><span class="actor cloudflare">Cloudflare → Client</span></td>
-          <td class="call"><code>200 image</code>, <code>caches.default.put</code></td>
-          <td class="data">The copy is kept for a year, per data center. The next request is a hit at row 13.</td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-
-  <div class="notes">
-    <div class="note">
-      <h3>Why the browser uploads</h3>
-      <p>The API never carries the image. Render caps request bodies at 4.5 MB, so a 20 MB photo would fail before it reached storage. The browser PUTs directly to Supabase, and the API only signs.</p>
+  <section class="phase" data-phase="1">
+    <div class="phase-head"><h2>1. Upload</h2><span>the file leaves the browser once</span></div>
+    <div class="flow">
+      <article class="node">
+        <div class="top"><span class="num">1</span><span class="actor browser">Browser</span></div>
+        <h3>Pick a photo</h3>
+        <p>The file is still on your device. Nothing has been sent.</p>
+      </article>
+      <div class="arrow">&rarr;</div>
+      <article class="node">
+        <div class="top"><span class="num">2</span><span class="actor api">API</span></div>
+        <h3>Record it and sign a link</h3>
+        <p>Postgres gets a pending row. The API signs a 10-minute upload URL for <code>orig/{publicId}.jpg</code>.</p>
+      </article>
+      <div class="arrow">&rarr;</div>
+      <article class="node">
+        <div class="top"><span class="num">3</span><span class="actor browser">Browser</span></div>
+        <h3>Upload to storage</h3>
+        <p><code>PUT</code> the bytes to Supabase. The API never sees the file. This is when the object exists.</p>
+      </article>
+      <div class="arrow">&rarr;</div>
+      <article class="node">
+        <div class="top"><span class="num">4</span><span class="actor api">API</span></div>
+        <h3>Check it and queue the work</h3>
+        <p><code>HEAD</code> the object for its real size, add a job, then wake the worker.</p>
+      </article>
     </div>
-    <div class="note">
-      <h3>Why the HEAD is not a repeat</h3>
-      <p>The <code>bytes</code> in row 2 is a claim. A presigned PUT does not enforce a size unless <code>Content-Length</code> is signed, so the API measures the object that actually landed. That number becomes <code>assets.bytes</code>.</p>
-    </div>
-    <div class="note">
-      <h3>What a missing preset does</h3>
-      <p>If row 15 finds no variant for a named preset, the API inserts an on-demand job and wakes the worker. It returns <code>202</code> with <code>X-Fallback-Url</code> and <code>no-store</code>. The fallback is served, never cached.</p>
-    </div>
-    <div class="note">
-      <h3>What is stored where</h3>
-      <p>Postgres: <code>assets</code>, <code>variants</code>, <code>jobs</code>. Storage: the original and three variants. Cloudflare: a cached copy per data center. Render: no image bytes.</p>
-    </div>
-  </div>
+  </section>
 
-  <p class="footer">A cache hit stops after row 13. The API, Postgres, and the worker are not touched.</p>
+  <section class="phase" data-phase="2">
+    <div class="phase-head"><h2>2. Resize</h2><span>one download, one decode, three files</span></div>
+    <div class="flow">
+      <article class="node">
+        <div class="top"><span class="num">5</span><span class="actor worker">Worker</span></div>
+        <h3>Take the job</h3>
+        <p>Locks one row for three minutes so another worker cannot take it.</p>
+      </article>
+      <div class="arrow">&rarr;</div>
+      <article class="node">
+        <div class="top"><span class="num">6</span><span class="actor worker">Worker</span></div>
+        <h3>Make three sizes</h3>
+        <p>Download once, decode once, write the 200, 800, and 1600 versions.</p>
+      </article>
+      <div class="arrow">&rarr;</div>
+      <article class="node">
+        <div class="top"><span class="num">7</span><span class="actor worker">Worker</span></div>
+        <h3>Mark it ready</h3>
+        <p>Three variant rows, <code>status = ready</code>, job deleted.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="phase" data-phase="3">
+    <div class="phase-head"><h2>3. Deliver</h2><span>the cache answers first</span></div>
+    <div class="flow">
+      <article class="node">
+        <div class="top"><span class="num">8</span><span class="actor client">Client</span></div>
+        <h3>Ask for one size</h3>
+        <p><code>GET /i/{publicId}/800.webp</code>.</p>
+      </article>
+      <div class="arrow">&rarr;</div>
+      <article class="node">
+        <div class="top"><span class="num">9</span><span class="actor cloudflare">Cloudflare</span></div>
+        <h3>Look in the cache</h3>
+        <p>Hit: return the bytes. Miss: ask the API where the file is.</p>
+      </article>
+      <div class="arrow">&rarr;</div>
+      <article class="node">
+        <div class="top"><span class="num">10</span><span class="actor cloudflare">Cloudflare</span></div>
+        <h3>Fetch once and cache</h3>
+        <p>Follow the redirect to storage, return the image, keep a copy for a year.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="state">
+    <h2>What exists at each point</h2>
+    <p>The object does not exist until step 3. The database is the only place that knows it is coming.</p>
+    <div class="state-grid">
+      <div class="state-card">
+        <h3>After step 2</h3>
+        <p>A Postgres row, <code>pending</code>. No file in storage.</p>
+      </div>
+      <div class="state-card">
+        <h3>After step 3</h3>
+        <p><code>orig/{publicId}.jpg</code> exists in storage.</p>
+      </div>
+      <div class="state-card">
+        <h3>After step 7</h3>
+        <p>Three variants and three rows. Status <code>ready</code>.</p>
+      </div>
+      <div class="state-card">
+        <h3>After step 10</h3>
+        <p>Cloudflare has a cached copy in that data center.</p>
+      </div>
+    </div>
+  </section>
+
+  <p class="footer">The size in step 2 is only a claim. Step 4 measures the object that actually landed, because a signed PUT does not enforce a size unless the content length is signed.</p>
 </main>
 </body>
 </html>
