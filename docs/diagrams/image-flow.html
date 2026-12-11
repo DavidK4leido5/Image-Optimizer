@@ -144,6 +144,10 @@
   .hit { color: var(--green); font-weight: 600; }
   .miss { color: var(--amber); font-weight: 600; }
 
+  .inside { margin: 6px 0 0; padding-left: 16px; }
+  .inside li { margin: 2px 0; }
+  .inside b { color: var(--ink); }
+  .one { display: inline-block; margin-left: 6px; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--blue); border: 1px solid color-mix(in srgb, var(--blue) 45%, var(--line)); border-radius: 999px; padding: 1px 6px; }
   .notes {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -179,7 +183,7 @@
   <header>
     <h1>Exact image flow</h1>
     <p>One row per action. Nothing is repeated. Each row is a real HTTP call, SQL statement, or object write, in the order it happens.</p>
-    <div class="hint">All <code>/v1</code> calls need <code>X-Api-Key</code>. A cache hit skips rows 16–20.</div>
+    <div class="hint">Rows 6a–6c are <strong>not</strong> browser calls. They happen inside the single <code>POST /complete</code>. A cache hit skips rows 14–18.</div>
   </header>
 
   <div class="phases">
@@ -211,13 +215,13 @@
           <td class="num">2</td>
           <td class="who"><span class="actor browser">Browser → API</span></td>
           <td class="call"><code>POST /v1/assets</code></td>
-          <td class="data">Body: <code>{ "fileName", "contentType", "bytes" }</code>. The API validates the type and the 20 MB cap.</td>
+          <td class="data">Body: <code>{ "fileName", "contentType", "bytes" }</code>. The API validates the type and the 20 MB cap. <strong>This <code>bytes</code> value is a claim, not a measurement.</strong></td>
         </tr>
         <tr>
           <td class="num">3</td>
           <td class="who"><span class="actor api">API → Postgres</span></td>
           <td class="call"><code>INSERT INTO assets</code></td>
-          <td class="data"><code>id</code>, <code>public_id</code>, <code>original_key = orig/{publicId}.jpg</code>, <code>status = 'pending'</code>, the default transform list.</td>
+          <td class="data"><code>id</code>, <code>public_id</code>, <code>original_key = orig/{publicId}.jpg</code>, <code>status = 'pending'</code>, the default transform list. <code>bytes</code> stays 0.</td>
         </tr>
         <tr>
           <td class="num">4</td>
@@ -229,55 +233,51 @@
           <td class="num">5</td>
           <td class="who"><span class="actor browser">Browser → Storage</span></td>
           <td class="call"><code>PUT {upload.url}</code></td>
-          <td class="data">The raw bytes go to Supabase Storage at <code>orig/{publicId}.jpg</code>. This is the only transfer of the image.</td>
+          <td class="data">The raw bytes go to Supabase Storage at <code>orig/{publicId}.jpg</code>. The API never carries them, because Render caps request bodies at 4.5 MB.</td>
         </tr>
         <tr>
           <td class="num">6</td>
           <td class="who"><span class="actor browser">Browser → API</span></td>
-          <td class="call"><code>POST /v1/assets/{publicId}/complete</code></td>
-          <td class="data">No body. The API key is the only credential.</td>
-        </tr>
-        <tr>
-          <td class="num">7</td>
-          <td class="who"><span class="actor api">API → Storage</span></td>
-          <td class="call"><code>HEAD orig/{publicId}.jpg</code></td>
-          <td class="data">Reads the real size. Missing → <code>409</code>. Over the cap → delete and <code>413</code>. Queue at 50 → <code>429</code>.</td>
-        </tr>
-        <tr>
-          <td class="num">8</td>
-          <td class="who"><span class="actor api">API → Postgres</span></td>
-          <td class="call"><code>UPDATE assets</code>, <code>INSERT INTO jobs</code></td>
-          <td class="data"><code>status = 'processing'</code>, <code>bytes = size</code>. One job row with <code>asset_id</code> and <code>transforms</code>. Then <code>POST /wake</code> → <code>202</code>.</td>
+          <td class="call"><code>POST /v1/assets/{publicId}/complete</code><span class="one">one request</span></td>
+          <td class="data">
+            One browser call. The API does all of this before it answers:
+            <ul class="inside">
+              <li><b>6a</b> <code>HEAD orig/{publicId}.jpg</code> → the real size. Missing → <code>409</code>. Over the cap → delete and <code>413</code>. Queue at 50 → <code>429</code>.</li>
+              <li><b>6b</b> <code>UPDATE assets SET status='processing', bytes=size</code>; <code>INSERT INTO jobs (asset_id, transforms)</code>.</li>
+              <li><b>6c</b> <code>POST /wake</code> to the worker, fire and forget.</li>
+              <li>Returns <code>202</code> immediately. The browser does not wait for resizing.</li>
+            </ul>
+          </td>
         </tr>
 
         <tr class="phase p2"><td colspan="4">2. Resize</td></tr>
 
         <tr>
-          <td class="num">9</td>
+          <td class="num">7</td>
           <td class="who"><span class="actor worker">Resize Worker</span></td>
           <td class="call">Claim one job</td>
           <td class="data"><code>SELECT … FOR UPDATE SKIP LOCKED</code>; <code>attempts += 1</code>, <code>lease_until = now() + 3 min</code>.</td>
         </tr>
         <tr>
-          <td class="num">10</td>
+          <td class="num">8</td>
           <td class="who"><span class="actor worker">Worker → Storage</span></td>
           <td class="call"><code>GET orig/{publicId}.jpg</code></td>
           <td class="data">One download. <code>SKCodec</code> opens it and rejects anything over 24 MP.</td>
         </tr>
         <tr>
-          <td class="num">11</td>
+          <td class="num">9</td>
           <td class="who"><span class="actor worker">Worker</span></td>
           <td class="call">Decode and render</td>
           <td class="data">Scaled decode at the largest edge needed, EXIF orientation, then one WebP encode per transform.</td>
         </tr>
         <tr>
-          <td class="num">12</td>
+          <td class="num">10</td>
           <td class="who"><span class="actor worker">Worker → Storage</span></td>
           <td class="call"><code>PUT v1/{assetId}/{hash}.webp</code> × 3</td>
           <td class="data"><code>hash = SHA256(canonical transform)[0:16]</code>. Header: <code>public, max-age=31536000, immutable</code>.</td>
         </tr>
         <tr>
-          <td class="num">13</td>
+          <td class="num">11</td>
           <td class="who"><span class="actor worker">Worker → Postgres</span></td>
           <td class="call"><code>INSERT INTO variants</code>, <code>UPDATE assets</code>, <code>DELETE FROM jobs</code></td>
           <td class="data">Three rows with <code>object_key</code>, <code>width</code>, <code>height</code>, <code>bytes</code>, <code>format</code>. <code>status = 'ready'</code>. Job is gone.</td>
@@ -286,46 +286,46 @@
         <tr class="phase p3"><td colspan="4">3. Deliver</td></tr>
 
         <tr>
-          <td class="num">14</td>
+          <td class="num">12</td>
           <td class="who"><span class="actor client">Client → Cloudflare</span></td>
           <td class="call"><code>GET /i/{publicId}/800.webp</code></td>
           <td class="data">The Worker receives the request. No API call yet.</td>
         </tr>
         <tr>
-          <td class="num">15</td>
+          <td class="num">13</td>
           <td class="who"><span class="actor cloudflare">Cloudflare</span></td>
           <td class="call"><code>caches.default.match(request)</code></td>
-          <td class="data"><span class="hit">Hit:</span> return the cached bytes. <span class="miss">Miss:</span> continue to row 16.</td>
+          <td class="data"><span class="hit">Hit:</span> return the cached bytes. <span class="miss">Miss:</span> continue to row 14.</td>
         </tr>
         <tr>
-          <td class="num">16</td>
+          <td class="num">14</td>
           <td class="who"><span class="actor cloudflare">Cloudflare → API</span></td>
           <td class="call"><code>GET /i/{publicId}/800.webp</code></td>
           <td class="data">On a miss only. The API is the only service that knows where the object is.</td>
         </tr>
         <tr>
-          <td class="num">17</td>
+          <td class="num">15</td>
           <td class="who"><span class="actor api">API → Postgres</span></td>
           <td class="call"><code>SELECT v.object_key …</code></td>
-          <td class="data">Joins <code>variants</code> and <code>assets</code> on <code>public_id</code> and the canonical transform.</td>
+          <td class="data">Joins <code>variants</code> and <code>assets</code> on <code>public_id</code> and the canonical transform. If the preset does not exist, see the note below.</td>
         </tr>
         <tr>
-          <td class="num">18</td>
+          <td class="num">16</td>
           <td class="who"><span class="actor api">API → Cloudflare</span></td>
           <td class="call"><code>302 Location: {S3_PUBLIC_BASE}/{key}</code></td>
           <td class="data">Header: <code>public, max-age=31536000, immutable</code>. The API sends no image bytes.</td>
         </tr>
         <tr>
-          <td class="num">19</td>
+          <td class="num">17</td>
           <td class="who"><span class="actor cloudflare">Cloudflare → Storage</span></td>
           <td class="call"><code>GET {object_key}</code></td>
           <td class="data">Follows the redirect and fetches the object from Supabase once.</td>
         </tr>
         <tr>
-          <td class="num">20</td>
+          <td class="num">18</td>
           <td class="who"><span class="actor cloudflare">Cloudflare → Client</span></td>
           <td class="call"><code>200 image</code>, <code>caches.default.put</code></td>
-          <td class="data">The copy is kept for a year, per data center. The next request is a hit at row 15.</td>
+          <td class="data">The copy is kept for a year, per data center. The next request is a hit at row 13.</td>
         </tr>
       </tbody>
     </table>
@@ -333,16 +333,24 @@
 
   <div class="notes">
     <div class="note">
-      <h3>What is stored where</h3>
-      <p>Postgres: <code>assets</code>, <code>variants</code>, <code>jobs</code>. Storage: the original and three variants. Cloudflare: a cached copy per data center. Render: no image bytes.</p>
+      <h3>Why the browser uploads</h3>
+      <p>The API never carries the image. Render caps request bodies at 4.5 MB, so a 20 MB photo would fail before it reached storage. The browser PUTs directly to Supabase, and the API only signs.</p>
+    </div>
+    <div class="note">
+      <h3>Why the HEAD is not a repeat</h3>
+      <p>The <code>bytes</code> in row 2 is a claim. A presigned PUT does not enforce a size unless <code>Content-Length</code> is signed, so the API measures the object that actually landed. That number becomes <code>assets.bytes</code>.</p>
     </div>
     <div class="note">
       <h3>What a missing preset does</h3>
-      <p>If the transform is a named preset and no variant exists, row 17 inserts an on-demand job and wakes the worker. The API returns <code>202</code> with <code>X-Fallback-Url</code> and <code>no-store</code>. The fallback is served, never cached.</p>
+      <p>If row 15 finds no variant for a named preset, the API inserts an on-demand job and wakes the worker. It returns <code>202</code> with <code>X-Fallback-Url</code> and <code>no-store</code>. The fallback is served, never cached.</p>
+    </div>
+    <div class="note">
+      <h3>What is stored where</h3>
+      <p>Postgres: <code>assets</code>, <code>variants</code>, <code>jobs</code>. Storage: the original and three variants. Cloudflare: a cached copy per data center. Render: no image bytes.</p>
     </div>
   </div>
 
-  <p class="footer">A cache hit stops after row 15. The API, Postgres, and the worker are not touched.</p>
+  <p class="footer">A cache hit stops after row 13. The API, Postgres, and the worker are not touched.</p>
 </main>
 </body>
 </html>
