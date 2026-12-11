@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telemetry and metrics</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --panel: #ffffff;
+    --ink: #171b21;
+    --muted: #5d6775;
+    --line: #d8dee7;
+    --soft: #eef1f5;
+    --blue: #1f6feb;
+    --purple: #7048e8;
+    --green: #177245;
+    --amber: #b7791f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e1116;
+      --panel: #151a21;
+      --ink: #e8edf3;
+      --muted: #9aa5b1;
+      --line: #2a323c;
+      --soft: #1c232c;
+      --blue: #6ea8ff;
+      --purple: #b197fc;
+      --green: #5ddc8a;
+      --amber: #f0b429;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 14px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .page { max-width: 1060px; margin: 0 auto; padding: 34px 22px 48px; }
+  h1 { margin: 0; font-size: 23px; letter-spacing: -0.01em; }
+  header p { margin: 5px 0 0; color: var(--muted); max-width: 70ch; }
+
+  section { margin-top: 28px; }
+  h2 {
+    margin: 0 0 12px;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+
+  .stack { display: flex; flex-direction: column; gap: 8px; min-width: 210px; flex: 1 1 240px; }
+
+  .node {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--line);
+    border-radius: 9px;
+    padding: 11px 13px;
+    min-width: 170px;
+  }
+
+  .row > .node { flex: 1 1 190px; }
+  .stack .node { flex: none; }
+  .node strong { display: block; font-size: 13.5px; }
+  .node small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .node.api { border-left-color: var(--purple); }
+  .node.worker { border-left-color: var(--amber); }
+  .node.otel { border-left-color: var(--blue); }
+  .node.grafana { border-left-color: var(--green); }
+  .node.proxy { border-left-color: var(--blue); }
+  .node.db { border-left-color: var(--green); }
+  .node.console { border-left-color: var(--muted); }
+
+  .arrow {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    align-self: center;
+    color: var(--muted);
+    font-size: 20px;
+    line-height: 1;
+    min-width: 74px;
+    flex: 0 0 74px;
+  }
+  .arrow span {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10.5px;
+    letter-spacing: 0;
+    margin-bottom: 4px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .chip {
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--soft);
+    color: var(--muted);
+  }
+
+  .cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 12px 14px;
+  }
+  .card h3 { margin: 0 0 4px; font-size: 13px; }
+  .card p { margin: 0; color: var(--muted); font-size: 12.5px; }
+
+  .split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .split .card { height: 100%; }
+
+  .metric-list {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+  }
+  .metric {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 10px;
+    text-align: center;
+  }
+  .metric strong { display: block; font-size: 12px; }
+  .metric small { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
+
+  .note {
+    margin-top: 18px;
+    color: var(--muted);
+    font-size: 12.5px;
+    border-top: 1px solid var(--line);
+    padding-top: 12px;
+  }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    background: var(--soft);
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+
+  @media (max-width: 700px) {
+    .page { padding: 24px 16px 40px; }
+    .arrow { flex-basis: 100%; flex-direction: row; gap: 6px; min-width: 0; }
+    .arrow span { margin: 0; }
+    .cards, .split, .metric-list { grid-template-columns: 1fr; }
+    .metrics .metric-list { grid-template-columns: 1fr 1fr; }
+    .stack { min-width: 0; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header>
+    <h1>Telemetry and metrics</h1>
+    <p>Two sources. OpenTelemetry says what the processes are doing. Postgres says how much of the free tier is used. The browser reads both through the API.</p>
+  </header>
+
+  <section>
+    <h2>1. Collect</h2>
+    <div class="row">
+      <div class="stack">
+        <div class="node api">
+          <strong>API (.NET)</strong>
+          <small>OpenTelemetry SDK</small>
+          <div class="chips"><span class="chip">ASP.NET requests</span><span class="chip">Npgsql</span><span class="chip">HttpClient</span></div>
+        </div>
+        <div class="node worker">
+          <strong>Resize Worker (.NET)</strong>
+          <small>OpenTelemetry SDK</small>
+          <div class="chips"><span class="chip">runtime</span><span class="chip">Npgsql</span><span class="chip">traces</span></div>
+        </div>
+      </div>
+      <div class="arrow"><span>OTLP</span>&rarr;</div>
+      <div class="node grafana">
+        <strong>Grafana Cloud</strong>
+        <small>Prometheus for metrics, Tempo for traces</small>
+        <div class="chips"><span class="chip">free tier</span><span class="chip">no server to run</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>2. Read</h2>
+    <div class="row">
+      <div class="node console"><strong>Console</strong><small>GitHub Pages</small><div class="chips"><span class="chip">5 cards</span><span class="chip">3 meters</span></div></div>
+      <div class="arrow"><span>/v1/metrics</span>&rarr;</div>
+      <div class="node proxy"><strong>API proxy</strong><small>Basic auth to Grafana; the token stays on the server</small></div>
+      <div class="arrow"><span>PromQL</span>&rarr;</div>
+      <div class="node grafana"><strong>Grafana Prometheus</strong><small>query_range with a 60s or 300s step</small></div>
+    </div>
+    <div class="row">
+      <div class="node console"><strong>Console</strong><small>the same page</small></div>
+      <div class="arrow"><span>/v1/limits</span>&rarr;</div>
+      <div class="node proxy"><strong>API</strong><small>no Grafana call</small></div>
+      <div class="arrow"><span>SQL</span>&rarr;</div>
+      <div class="node db"><strong>Postgres + Storage</strong><small>database size, asset and variant bytes, job count</small></div>
+    </div>
+    <div class="row">
+      <div class="node console"><strong>Console</strong><small>health pill</small></div>
+      <div class="arrow"><span>/health</span>&rarr;</div>
+      <div class="node api"><strong>API and Processor</strong><small>round trip measured in the browser</small></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>3. What the console shows</h2>
+    <div class="metrics">
+      <div class="metric-list">
+        <div class="metric"><strong>CPU</strong><small>cores</small></div>
+        <div class="metric"><strong>Memory</strong><small>MB</small></div>
+        <div class="metric"><strong>Heap</strong><small>MB</small></div>
+        <div class="metric"><strong>Requests</strong><small>per second</small></div>
+        <div class="metric"><strong>p95</strong><small>ms</small></div>
+      </div>
+    </div>
+    <div class="split" style="margin-top:10px">
+      <div class="card">
+        <h3>Process health</h3>
+        <p>CPU, working set, managed heap, request rate, and p95 latency, per service. Polled every 30 seconds, paused when the tab is hidden.</p>
+      </div>
+      <div class="card">
+        <h3>Free-tier usage</h3>
+        <p>Database size against 500 MB, storage against 1 GB, queue depth against 50. Amber at 70 percent, red at 90 percent. Polled every 60 seconds.</p>
+      </div>
+    </div>
+  </section>
+
+  <p class="note">
+    The split is deliberate. OpenTelemetry knows process state, not quotas. Postgres knows quotas, not process state.
+    The browser only calls <code>/v1</code> on the API. It never holds the Grafana token, and it never talks to Grafana directly.
+  </p>
+</main>
+</body>
+</html>
