@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Image flow</title>
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --panel: #ffffff;
+    --ink: #171b21;
+    --muted: #5f6b7a;
+    --line: #d8dee7;
+    --soft: #eef1f5;
+    --solid: #1f2937;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e1116;
+      --panel: #151a21;
+      --ink: #e8edf3;
+      --muted: #9aa6b2;
+      --line: #2b333d;
+      --soft: #1c232c;
+      --solid: #e8edf3;
+    }
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+
+  .page {
+    max-width: 1500px;
+    margin: 0 auto;
+    padding: 32px 24px 48px;
+  }
+
+  header h1 {
+    margin: 0;
+    font-size: 22px;
+    letter-spacing: -0.01em;
+  }
+
+  header p {
+    margin: 4px 0 0;
+    color: var(--muted);
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    margin: 18px 0 14px;
+    color: var(--muted);
+    font-size: 12.5px;
+  }
+
+  .legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .key {
+    width: 26px;
+    border-top: 1.5px solid var(--solid);
+    position: relative;
+  }
+
+  .key::after {
+    content: "";
+    position: absolute;
+    right: -1px;
+    top: -4px;
+    border-left: 6px solid var(--solid);
+    border-top: 4px solid transparent;
+    border-bottom: 4px solid transparent;
+  }
+
+  .key.dashed {
+    border-top-style: dashed;
+    border-color: var(--muted);
+  }
+
+  .key.dashed::after { border-left-color: var(--muted); }
+
+  .diagram-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--panel);
+    padding: 22px 26px 18px;
+  }
+
+  .diagram {
+    min-width: 1160px;
+  }
+
+  .actors {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .actor {
+    width: 100%;
+    max-width: 156px;
+    margin: 0 auto;
+    padding: 10px 8px;
+    text-align: center;
+    font-weight: 620;
+    font-size: 13px;
+    border: 1px solid;
+    border-radius: 9px;
+    color: #171b21;
+  }
+
+  .browser { background: #e7f5ff; border-color: #74c0fc; }
+  .api { background: #f1eaff; border-color: #b197fc; }
+  .postgres { background: #e6fcf5; border-color: #63e6be; }
+  .storage { background: #fff4d6; border-color: #ffd43b; }
+  .processor { background: #ffe8e8; border-color: #ffa8a8; }
+  .worker { background: #fff9db; border-color: #ffe066; }
+  .client { background: #f1f3f5; border-color: #ced4da; }
+
+  .canvas {
+    position: relative;
+    padding-top: 6px;
+  }
+
+  .lifelines {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .lifelines i {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 0;
+    border-left: 1px dashed var(--line);
+  }
+
+  .steps {
+    position: relative;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .step {
+    min-height: 56px;
+    position: relative;
+  }
+
+  .arrow {
+    position: absolute;
+    top: 50%;
+    height: 20px;
+    transform: translateY(-50%);
+    left: calc((var(--a) + 0.5) * (100% / 7));
+    width: calc((var(--b) - var(--a)) * (100% / 7));
+  }
+
+  .arrow::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    border-top: 1.6px solid var(--solid);
+  }
+
+  .arrow::after {
+    content: "";
+    position: absolute;
+    right: -1px;
+    top: 50%;
+    transform: translateY(-50%);
+    border-left: 7px solid var(--solid);
+    border-top: 5px solid transparent;
+    border-bottom: 5px solid transparent;
+  }
+
+  .step.left .arrow::after {
+    right: auto;
+    left: -1px;
+    border-left: 0;
+    border-right: 7px solid var(--solid);
+  }
+
+  .step.dashed .arrow::before {
+    border-top-style: dashed;
+    border-color: var(--muted);
+  }
+
+  .step.dashed .arrow::after {
+    border-left-color: var(--muted);
+    border-right-color: var(--muted);
+  }
+
+  .label {
+    position: absolute;
+    left: 50%;
+    top: -16px;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    background: var(--panel);
+    padding: 0 6px;
+    border-radius: 4px;
+    font-size: 12.5px;
+    color: var(--ink);
+  }
+
+  .step:first-child .label,
+  .step:last-child .label {
+    left: auto;
+    right: 0;
+    transform: none;
+  }
+
+  .footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 22px;
+    margin-top: 14px;
+    color: var(--muted);
+    font-size: 12.5px;
+  }
+
+  .footer strong { color: var(--ink); font-weight: 600; }
+
+  @media print {
+    body { background: #fff; }
+    .page { max-width: none; padding: 0; }
+    .diagram-wrap { border: 0; padding: 0; }
+    .legend, .footer { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header>
+    <h1>Image flow</h1>
+    <p>Upload, queue, resize, delivery. The image bytes never pass through the API.</p>
+  </header>
+
+  <div class="legend">
+    <span><i class="key"></i> request or work</span>
+    <span><i class="key dashed"></i> response</span>
+    <span>Postgres holds metadata and jobs</span>
+    <span>Storage holds bytes</span>
+  </div>
+
+  <div class="diagram-wrap">
+    <div class="diagram" role="img" aria-label="Sequence diagram: browser, API, Postgres, storage, resize worker, Cloudflare Worker and client. Upload steps 1 to 12, delivery steps 13 to 16.">
+      <div class="actors">
+        <div class="actor browser">Browser</div>
+        <div class="actor api">API (.NET)</div>
+        <div class="actor postgres">Postgres</div>
+        <div class="actor storage">Supabase Storage</div>
+        <div class="actor processor">Resize Worker</div>
+        <div class="actor worker">Cloudflare Worker</div>
+        <div class="actor client">Client</div>
+      </div>
+
+      <div class="canvas">
+        <div class="lifelines" aria-hidden="true">
+          <i style="left: 7.142%"></i>
+          <i style="left: 21.428%"></i>
+          <i style="left: 35.714%"></i>
+          <i style="left: 50%"></i>
+          <i style="left: 64.285%"></i>
+          <i style="left: 78.571%"></i>
+          <i style="left: 92.857%"></i>
+        </div>
+
+        <ol class="steps">
+          <li class="step left" style="--a:5;--b:6">
+            <div class="arrow"><span class="label">0 &nbsp;GET /i/{publicId}/{size}.webp</span></div>
+          </li>
+          <li class="step" style="--a:0;--b:1">
+            <div class="arrow"><span class="label">1 &nbsp;POST /v1/assets (name, type, bytes)</span></div>
+          </li>
+          <li class="step" style="--a:1;--b:2">
+            <div class="arrow"><span class="label">2 &nbsp;insert asset, status pending</span></div>
+          </li>
+          <li class="step left dashed" style="--a:0;--b:1">
+            <div class="arrow"><span class="label">3 &nbsp;201 + temporary upload link</span></div>
+          </li>
+          <li class="step" style="--a:0;--b:3">
+            <div class="arrow"><span class="label">4 &nbsp;PUT bytes direct to Supabase</span></div>
+          </li>
+          <li class="step" style="--a:0;--b:1">
+            <div class="arrow"><span class="label">5 &nbsp;POST /complete</span></div>
+          </li>
+          <li class="step" style="--a:1;--b:3">
+            <div class="arrow"><span class="label">6 &nbsp;HEAD object for size</span></div>
+          </li>
+          <li class="step" style="--a:1;--b:2">
+            <div class="arrow"><span class="label">7 &nbsp;status processing + insert job</span></div>
+          </li>
+          <li class="step" style="--a:1;--b:4">
+            <div class="arrow"><span class="label">8 &nbsp;POST /wake</span></div>
+          </li>
+          <li class="step left" style="--a:2;--b:4">
+            <div class="arrow"><span class="label">9 &nbsp;claim job (3 min lease)</span></div>
+          </li>
+          <li class="step left" style="--a:3;--b:4">
+            <div class="arrow"><span class="label">10 &nbsp;GET original</span></div>
+          </li>
+          <li class="step left" style="--a:3;--b:4">
+            <div class="arrow"><span class="label">11 &nbsp;PUT variants, 1-year cache</span></div>
+          </li>
+          <li class="step left" style="--a:2;--b:4">
+            <div class="arrow"><span class="label">12 &nbsp;insert variants, status ready</span></div>
+          </li>
+          <li class="step left" style="--a:1;--b:5">
+            <div class="arrow"><span class="label">13 &nbsp;cache miss: where is the file?</span></div>
+          </li>
+          <li class="step" style="--a:1;--b:3">
+            <div class="arrow"><span class="label">14 &nbsp;302 to exact object</span></div>
+          </li>
+          <li class="step left" style="--a:3;--b:5">
+            <div class="arrow"><span class="label">15 &nbsp;GET object, then cache it</span></div>
+          </li>
+          <li class="step left" style="--a:5;--b:6">
+            <div class="arrow"><span class="label">16 &nbsp;200 image</span></div>
+          </li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span><strong>Cache hit:</strong> the flow stops at step 13 and Render stays asleep.</span>
+    <span><strong>Cache miss:</strong> steps 14 and 15 fetch the object once, then it is cached for a year.</span>
+    <span><strong>Queue:</strong> one job per asset, claimed with SKIP LOCKED.</span>
+  </div>
+</main>
+</body>
+</html>
