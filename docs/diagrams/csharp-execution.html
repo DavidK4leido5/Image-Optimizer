@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How C# code runs</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --panel: #ffffff;
+    --ink: #161a20;
+    --muted: #5d6775;
+    --line: #d8dee7;
+    --soft: #eef1f5;
+    --blue: #1f6feb;
+    --purple: #7048e8;
+    --amber: #b7791f;
+    --green: #177245;
+    --red: #b42318;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e1116;
+      --panel: #151a21;
+      --ink: #e8edf3;
+      --muted: #9aa5b1;
+      --line: #2a323c;
+      --soft: #1c232c;
+      --blue: #6ea8ff;
+      --purple: #b197fc;
+      --amber: #f0b429;
+      --green: #5ddc8a;
+      --red: #ff8a80;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .page { max-width: 1420px; margin: 0 auto; padding: 36px 24px 48px; }
+  h1 { margin: 0; font-size: 26px; letter-spacing: -0.02em; }
+  header p { margin: 6px 0 0; color: var(--muted); max-width: 70ch; }
+
+  .flow {
+    display: flex;
+    align-items: stretch;
+    margin-top: 28px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+  .node {
+    flex: 1 0 200px;
+    min-width: 200px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-top: 3px solid var(--tone);
+    border-radius: 11px;
+    padding: 16px 16px 15px;
+    position: relative;
+  }
+  .node.t1 { --tone: var(--blue); }
+  .node.t2 { --tone: var(--purple); }
+  .node.t3 { --tone: var(--amber); }
+  .node.t4 { --tone: var(--green); }
+  .node.t5 { --tone: var(--red); }
+
+  .num {
+    width: 25px;
+    height: 25px;
+    border-radius: 50%;
+    border: 2px solid var(--tone);
+    color: var(--tone);
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    font-weight: 650;
+    margin-bottom: 10px;
+  }
+  .node h2 { margin: 0; font-size: 15.5px; font-weight: 620; letter-spacing: -0.01em; }
+  .node p { margin: 5px 0 0; color: var(--muted); font-size: 12.5px; }
+  .badge {
+    display: inline-block;
+    margin-top: 11px;
+    font-size: 10px;
+    font-weight: 650;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--tone);
+    background: color-mix(in srgb, var(--tone) 10%, var(--panel));
+    border: 1px solid color-mix(in srgb, var(--tone) 35%, var(--line));
+    border-radius: 999px;
+    padding: 2px 7px;
+  }
+  .code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    background: var(--soft);
+    padding: 1px 4px;
+    border-radius: 4px;
+  }
+
+  .arrow {
+    flex: 0 0 44px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.2;
+    gap: 4px;
+    text-align: center;
+  }
+  .arrow b { font-size: 20px; font-weight: 400; line-height: 1; }
+
+  .lanes { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 12px; margin-top: 16px; }
+  .lane {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    padding: 15px 16px;
+  }
+  .lane h3 { margin: 0; font-size: 13px; }
+  .lane > p { margin: 3px 0 12px; color: var(--muted); font-size: 12.5px; }
+  .lane.dashed { border-style: dashed; }
+
+  .mini-flow { display: flex; align-items: stretch; gap: 0; }
+  .mini {
+    flex: 1;
+    background: var(--soft);
+    border-radius: 8px;
+    padding: 9px 10px;
+    font-size: 12px;
+  }
+  .mini strong { display: block; font-size: 12px; }
+  .mini span { color: var(--muted); font-size: 11.5px; }
+  .mini-arrow { flex: 0 0 26px; display: grid; place-items: center; color: var(--muted); font-size: 16px; }
+
+  .note {
+    margin-top: 10px;
+    color: var(--muted);
+    font-size: 12px;
+    border-top: 1px solid var(--line);
+    padding-top: 9px;
+  }
+
+  .why { margin-top: 26px; }
+  .why h2 { margin: 0 0 4px; font-size: 16px; }
+  .why > p { margin: 0 0 13px; color: var(--muted); }
+  .why-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .why-card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 12px 14px;
+  }
+  .why-card h3 { margin: 0 0 3px; font-size: 12.5px; }
+  .why-card p { margin: 0; color: var(--muted); font-size: 12.5px; }
+
+  .footer { margin-top: 16px; color: var(--muted); font-size: 12.5px; }
+
+  @media (max-width: 1000px) {
+    .flow { flex-direction: column; }
+    .arrow { flex: 0 0 30px; transform: rotate(90deg); }
+    .node { min-width: 0; }
+    .lanes { grid-template-columns: 1fr; }
+    .why-grid { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 560px) {
+    .page { padding: 24px 16px 36px; }
+    .why-grid { grid-template-columns: 1fr; }
+    .mini-flow { flex-direction: column; }
+    .mini-arrow { transform: rotate(90deg); }
+  }
+  @media print {
+    body { background: #fff; }
+    .page { max-width: none; padding: 0; }
+    .flow { overflow: visible; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header>
+    <h1>How C# code runs</h1>
+    <p>Compiled twice. Once to intermediate language, then to machine code. The second step happens while the program is running.</p>
+  </header>
+
+  <div class="flow">
+    <article class="node t1">
+      <div class="num">1</div>
+      <h2>C# source</h2>
+      <p>The code you write and review.</p>
+      <span class="badge">text</span>
+    </article>
+    <div class="arrow"><span>compiles</span><b>&rarr;</b></div>
+    <article class="node t2">
+      <div class="num">2</div>
+      <h2>C# compiler</h2>
+      <p>Checks types and emits intermediate language. Errors stop the build here.</p>
+      <span class="badge">build time</span>
+    </article>
+    <div class="arrow"><span>emits</span><b>&rarr;</b></div>
+    <article class="node t3">
+      <div class="num">3</div>
+      <h2>Intermediate language</h2>
+      <p>A portable assembly, not machine code. The same file runs on Linux, Windows, and Arm.</p>
+      <span class="badge">one build</span>
+    </article>
+    <div class="arrow"><span>loads</span><b>&rarr;</b></div>
+    <article class="node t4">
+      <div class="num">4</div>
+      <h2>Just-in-time compiler</h2>
+      <p>Turns each method into machine code the first time it runs. Hot methods are recompiled with more optimization.</p>
+      <span class="badge">at runtime</span>
+    </article>
+    <div class="arrow"><span>compiles</span><b>&rarr;</b></div>
+    <article class="node t5">
+      <div class="num">5</div>
+      <h2>Machine code</h2>
+      <p>What the processor executes. It is specific to the machine it was compiled on.</p>
+      <span class="badge">per machine</span>
+    </article>
+  </div>
+
+  <div class="lanes">
+    <section class="lane">
+      <h3>Tiered compilation</h3>
+      <p>The runtime does not optimize everything up front.</p>
+      <div class="mini-flow">
+        <div class="mini"><strong>First call</strong><span>Quick compile, so startup is fast.</span></div>
+        <div class="mini-arrow">&rarr;</div>
+        <div class="mini"><strong>Hot method</strong><span>Recompiled with optimizations, so steady state is fast.</span></div>
+      </div>
+      <p class="note">The worker's queue loop is hot code. It gets the second pass.</p>
+    </section>
+
+    <section class="lane dashed">
+      <h3>Ahead-of-time option</h3>
+      <p>Skip the runtime compiler. Build a platform-specific executable instead.</p>
+      <div class="mini-flow">
+        <div class="mini"><strong>C# source</strong><span>Compiled before it ships.</span></div>
+        <div class="mini-arrow">&rarr;</div>
+        <div class="mini"><strong>Platform executable</strong><span>Runs directly on that platform.</span></div>
+      </div>
+      <p class="note">Faster startup, but one build per platform, and some libraries do not support it.</p>
+    </section>
+  </div>
+
+  <section class="why">
+    <h2>Why it matters here</h2>
+    <p>The runtime shape explains the behavior we see on the free tier.</p>
+    <div class="why-grid">
+      <div class="why-card">
+        <h3>Cold start</h3>
+        <p>The first requests pay the compile cost, not just the container boot.</p>
+      </div>
+      <div class="why-card">
+        <h3>Worker loop</h3>
+        <p>The queue loop becomes hot and gets the optimized pass.</p>
+      </div>
+      <div class="why-card">
+        <h3>One container</h3>
+        <p>One build runs on Linux, Windows, and Arm because the assembly is portable.</p>
+      </div>
+      <div class="why-card">
+        <h3>Pixels</h3>
+        <p>SkiaSharp does the image work in native code. C# is the orchestration around it.</p>
+      </div>
+    </div>
+  </section>
+
+  <p class="footer">The middle column is the part people miss: the output of the C# compiler is not machine code. The machine code appears later, method by method, when the program runs.</p>
+</main>
+</body>
+</html>
