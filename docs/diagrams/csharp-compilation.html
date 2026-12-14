@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C# compilation, part 1</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --panel: #ffffff;
+    --ink: #161a20;
+    --muted: #5d6775;
+    --line: #d8dee7;
+    --soft: #eef1f5;
+    --blue: #1f6feb;
+    --green: #177245;
+    --amber: #b7791f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e1116;
+      --panel: #151a21;
+      --ink: #e8edf3;
+      --muted: #9aa5b1;
+      --line: #2a323c;
+      --soft: #1c232c;
+      --blue: #6ea8ff;
+      --green: #5ddc8a;
+      --amber: #f0b429;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .page { max-width: 1420px; margin: 0 auto; padding: 36px 24px 48px; }
+  h1 { margin: 0; font-size: 26px; letter-spacing: -0.02em; }
+  header p { margin: 6px 0 0; color: var(--muted); max-width: 80ch; }
+
+  .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 26px; }
+  .column {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-top: 4px solid var(--tone);
+    border-radius: 11px;
+    padding: 16px 17px 18px;
+  }
+  .column.build { --tone: var(--blue); }
+  .column.run { --tone: var(--green); }
+  .column h2 {
+    margin: 0;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--tone);
+  }
+  .column > p { margin: 3px 0 14px; color: var(--muted); font-size: 12.5px; }
+
+  .step {
+    display: grid;
+    grid-template-columns: 28px 1fr;
+    gap: 10px;
+    position: relative;
+    padding-bottom: 14px;
+  }
+  .step:last-child { padding-bottom: 0; }
+  .step:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    left: 13px;
+    top: 30px;
+    bottom: 0;
+    width: 2px;
+    background: var(--line);
+  }
+  .dot {
+    position: relative;
+    z-index: 1;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 2px solid var(--tone);
+    color: var(--tone);
+    background: var(--panel);
+    display: grid;
+    place-items: center;
+    font-size: 11px;
+    font-weight: 650;
+  }
+  .step h3 { margin: 0; font-size: 14px; font-weight: 620; }
+  .step p { margin: 3px 0 0; color: var(--muted); font-size: 12.5px; }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    background: var(--soft);
+    padding: 1px 4px;
+    border-radius: 4px;
+    color: var(--ink);
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+  .chip {
+    font-size: 10.5px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--soft);
+    color: var(--muted);
+  }
+  .assembly {
+    margin-top: 9px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #0f1318;
+    color: #d7dde5;
+    padding: 10px 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    line-height: 1.7;
+  }
+  .assembly b { color: #8ecbff; font-weight: 500; }
+  .assembly span { color: #9aa5b1; }
+  .assembly em { color: #f0b429; font-style: normal; }
+
+  .stack {
+    margin-top: 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .method {
+    display: grid;
+    grid-template-columns: 1.1fr 1.4fr;
+    gap: 8px;
+    padding: 8px 10px;
+    font-size: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .method:last-child { border-bottom: 0; }
+  .method code { background: transparent; padding: 0; font-size: 11.5px; }
+  .method span { color: var(--muted); }
+  .method.hot span { color: var(--green); }
+  .method.cold span { color: var(--amber); }
+
+  .note {
+    margin-top: 12px;
+    color: var(--muted);
+    font-size: 12px;
+    border-top: 1px solid var(--line);
+    padding-top: 9px;
+  }
+
+  .footer { margin-top: 18px; color: var(--muted); font-size: 12.5px; max-width: 95ch; }
+
+  @media (max-width: 900px) {
+    .columns { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .page { padding: 24px 16px 36px; }
+  }
+  @media print {
+    body { background: #fff; }
+    .page { max-width: none; padding: 0; }
+    .assembly { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header>
+    <h1>How C# code runs, part 1</h1>
+    <p>Roslyn compiles the whole assembly to intermediate language. The just-in-time compiler compiles one method at a time, only when that method is first called.</p>
+  </header>
+
+  <div class="columns">
+    <section class="column build">
+      <h2>Build time</h2>
+      <p>Everything in the assembly is compiled, but not to machine code.</p>
+
+      <div class="step">
+        <div class="dot">1</div>
+        <div>
+          <h3>C# source</h3>
+          <p>The backend and worker projects. Every method is here as text.</p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="dot">2</div>
+        <div>
+          <h3>Roslyn</h3>
+          <p>Parses the syntax, resolves names, checks types, and writes the assembly. A type error stops the build here.</p>
+          <div class="chips"><span class="chip">parse</span><span class="chip">check</span><span class="chip">write</span></div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="dot">3</div>
+        <div>
+          <h3>Intermediate language</h3>
+          <p>Each method body is written as intermediate language, packaged with metadata in the assembly.</p>
+          <div class="assembly">
+            <div><b>assembly</b> Api <span>{</span></div>
+            <div>&nbsp;&nbsp;<b>method</b> Resize <span>→</span> <em>intermediate language</em></div>
+            <div>&nbsp;&nbsp;<b>method</b> Start <span>→</span> <em>intermediate language</em></div>
+            <div>&nbsp;&nbsp;<b>method</b> Encode <span>→</span> <em>intermediate language</em></div>
+            <div><span>}</span></div>
+          </div>
+          <p style="margin-top:8px"><strong>No machine code yet.</strong> The assembly is portable.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="column run">
+      <h2>Run time</h2>
+      <p>The runtime turns one method into machine code when it is about to be used.</p>
+
+      <div class="step">
+        <div class="dot">4</div>
+        <div>
+          <h3>First call to a method</h3>
+          <p>The program calls <code>Resize()</code>. The runtime looks for machine code for that method.</p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="dot">5</div>
+        <div>
+          <h3>Nothing compiled yet</h3>
+          <p>The method still points at intermediate language. The runtime hands it to the just-in-time compiler.</p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="dot">6</div>
+        <div>
+          <h3>Just-in-time compiler</h3>
+          <p>Translates this method's intermediate language into machine code for the processor it is running on.</p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="dot">7</div>
+        <div>
+          <h3>Machine code is stored</h3>
+          <p>The compiled method stays in memory. The next call jumps straight to it. Other methods are still intermediate language.</p>
+          <div class="stack">
+            <div class="method hot"><code>Start()</code><span>machine code, compiled at startup</span></div>
+            <div class="method hot"><code>Resize()</code><span>machine code, compiled on first job</span></div>
+            <div class="method cold"><code>Encode()</code><span>intermediate language, not called yet</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <p class="footer">The key point: the assembly is compiled as a whole, but machine code appears method by method. A method that never runs is never compiled. The first call pays the compile cost; every call after that uses the stored machine code.</p>
+</main>
+</body>
+</html>
