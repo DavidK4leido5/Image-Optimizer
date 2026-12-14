@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>How C# code runs</title>
+<title>C# in this project</title>
 <style>
   :root {
     --bg: #f5f6f8;
@@ -13,10 +13,9 @@
     --line: #d8dee7;
     --soft: #eef1f5;
     --blue: #1f6feb;
+    --green: #177245;
     --purple: #7048e8;
     --amber: #b7791f;
-    --green: #177245;
-    --red: #b42318;
   }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -27,10 +26,9 @@
       --line: #2a323c;
       --soft: #1c232c;
       --blue: #6ea8ff;
+      --green: #5ddc8a;
       --purple: #b197fc;
       --amber: #f0b429;
-      --green: #5ddc8a;
-      --red: #ff8a80;
     }
   }
   * { box-sizing: border-box; }
@@ -42,112 +40,103 @@
   }
   .page { max-width: 1420px; margin: 0 auto; padding: 36px 24px 48px; }
   h1 { margin: 0; font-size: 26px; letter-spacing: -0.02em; }
-  header p { margin: 6px 0 0; color: var(--muted); max-width: 70ch; }
+  header p { margin: 6px 0 0; color: var(--muted); max-width: 75ch; }
 
-  .flow {
+  section { margin-top: 30px; }
+  .head {
     display: flex;
-    align-items: stretch;
-    margin-top: 28px;
-    overflow-x: auto;
-    padding-bottom: 4px;
+    align-items: baseline;
+    gap: 10px;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 7px;
+    margin-bottom: 14px;
   }
-  .node {
-    flex: 1 0 200px;
+  .head h2 {
+    margin: 0;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--phase);
+  }
+  .head span { color: var(--muted); font-size: 12.5px; }
+  .build { --phase: var(--blue); }
+  .run { --phase: var(--green); }
+
+  .row { display: flex; align-items: stretch; }
+  .card {
+    flex: 1 1 210px;
     min-width: 200px;
     background: var(--panel);
     border: 1px solid var(--line);
-    border-top: 3px solid var(--tone);
-    border-radius: 11px;
-    padding: 16px 16px 15px;
-    position: relative;
+    border-top: 3px solid var(--phase);
+    border-radius: 10px;
+    padding: 14px 15px 15px;
   }
-  .node.t1 { --tone: var(--blue); }
-  .node.t2 { --tone: var(--purple); }
-  .node.t3 { --tone: var(--amber); }
-  .node.t4 { --tone: var(--green); }
-  .node.t5 { --tone: var(--red); }
-
   .num {
-    width: 25px;
-    height: 25px;
+    width: 24px;
+    height: 24px;
     border-radius: 50%;
-    border: 2px solid var(--tone);
-    color: var(--tone);
+    border: 2px solid var(--phase);
+    color: var(--phase);
     display: grid;
     place-items: center;
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 650;
-    margin-bottom: 10px;
+    margin-bottom: 9px;
   }
-  .node h2 { margin: 0; font-size: 15.5px; font-weight: 620; letter-spacing: -0.01em; }
-  .node p { margin: 5px 0 0; color: var(--muted); font-size: 12.5px; }
+  .card h3 { margin: 0; font-size: 15px; font-weight: 620; letter-spacing: -0.01em; }
+  .card p { margin: 4px 0 0; color: var(--muted); font-size: 12.5px; }
   .badge {
     display: inline-block;
-    margin-top: 11px;
+    margin-top: 10px;
     font-size: 10px;
     font-weight: 650;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: var(--tone);
-    background: color-mix(in srgb, var(--tone) 10%, var(--panel));
-    border: 1px solid color-mix(in srgb, var(--tone) 35%, var(--line));
+    color: var(--phase);
+    background: color-mix(in srgb, var(--phase) 10%, var(--panel));
+    border: 1px solid color-mix(in srgb, var(--phase) 35%, var(--line));
     border-radius: 999px;
     padding: 2px 7px;
   }
-  .code {
+  code {
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 12px;
+    font-size: 11.5px;
     background: var(--soft);
     padding: 1px 4px;
     border-radius: 4px;
+    color: var(--ink);
   }
-
   .arrow {
-    flex: 0 0 44px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
+    flex: 0 0 38px;
+    display: grid;
+    place-items: center;
     color: var(--muted);
-    font-size: 11px;
-    line-height: 1.2;
-    gap: 4px;
-    text-align: center;
+    font-size: 20px;
   }
-  .arrow b { font-size: 20px; font-weight: 400; line-height: 1; }
 
-  .lanes { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 12px; margin-top: 16px; }
-  .lane {
+  .split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 26px;
+  }
+  .split-card {
     background: var(--panel);
     border: 1px solid var(--line);
-    border-radius: 11px;
-    padding: 15px 16px;
+    border-radius: 10px;
+    padding: 15px 17px;
+    border-left: 4px solid var(--tone);
   }
-  .lane h3 { margin: 0; font-size: 13px; }
-  .lane > p { margin: 3px 0 12px; color: var(--muted); font-size: 12.5px; }
-  .lane.dashed { border-style: dashed; }
+  .split-card.csharp { --tone: var(--purple); }
+  .split-card.skia { --tone: var(--amber); }
+  .split-card h2 { margin: 0 0 3px; font-size: 15px; }
+  .split-card > p { margin: 0 0 11px; color: var(--muted); font-size: 12.5px; }
+  .split-card ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 13px; }
+  .split-card li { margin: 3px 0; }
+  .split-card li strong { color: var(--ink); font-weight: 600; }
 
-  .mini-flow { display: flex; align-items: stretch; gap: 0; }
-  .mini {
-    flex: 1;
-    background: var(--soft);
-    border-radius: 8px;
-    padding: 9px 10px;
-    font-size: 12px;
-  }
-  .mini strong { display: block; font-size: 12px; }
-  .mini span { color: var(--muted); font-size: 11.5px; }
-  .mini-arrow { flex: 0 0 26px; display: grid; place-items: center; color: var(--muted); font-size: 16px; }
-
-  .note {
-    margin-top: 10px;
-    color: var(--muted);
-    font-size: 12px;
-    border-top: 1px solid var(--line);
-    padding-top: 9px;
-  }
-
-  .why { margin-top: 26px; }
+  .why { margin-top: 28px; }
   .why h2 { margin: 0 0 4px; font-size: 16px; }
   .why > p { margin: 0 0 13px; color: var(--muted); }
   .why-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
@@ -160,93 +149,113 @@
   .why-card h3 { margin: 0 0 3px; font-size: 12.5px; }
   .why-card p { margin: 0; color: var(--muted); font-size: 12.5px; }
 
-  .footer { margin-top: 16px; color: var(--muted); font-size: 12.5px; }
+  .footer { margin-top: 16px; color: var(--muted); font-size: 12.5px; max-width: 95ch; }
 
   @media (max-width: 1000px) {
-    .flow { flex-direction: column; }
-    .arrow { flex: 0 0 30px; transform: rotate(90deg); }
-    .node { min-width: 0; }
-    .lanes { grid-template-columns: 1fr; }
+    .row { flex-direction: column; }
+    .arrow { flex: 0 0 28px; transform: rotate(90deg); }
+    .card { min-width: 0; }
+    .split { grid-template-columns: 1fr; }
     .why-grid { grid-template-columns: 1fr 1fr; }
   }
   @media (max-width: 560px) {
     .page { padding: 24px 16px 36px; }
     .why-grid { grid-template-columns: 1fr; }
-    .mini-flow { flex-direction: column; }
-    .mini-arrow { transform: rotate(90deg); }
+    .head { flex-direction: column; gap: 2px; }
   }
   @media print {
     body { background: #fff; }
     .page { max-width: none; padding: 0; }
-    .flow { overflow: visible; }
+    .card, .split-card, .why-card { break-inside: avoid; }
   }
 </style>
 </head>
 <body>
 <main class="page">
   <header>
-    <h1>How C# code runs</h1>
-    <p>Compiled twice. Once to intermediate language, then to machine code. The second step happens while the program is running.</p>
+    <h1>C# in this project</h1>
+    <p>Two services, one runtime, one native image library. C# runs the backend and the queue. SkiaSharp runs the pixels.</p>
   </header>
 
-  <div class="flow">
-    <article class="node t1">
-      <div class="num">1</div>
-      <h2>C# source</h2>
-      <p>The code you write and review.</p>
-      <span class="badge">text</span>
-    </article>
-    <div class="arrow"><span>compiles</span><b>&rarr;</b></div>
-    <article class="node t2">
-      <div class="num">2</div>
-      <h2>C# compiler</h2>
-      <p>Checks types and emits intermediate language. Errors stop the build here.</p>
-      <span class="badge">build time</span>
-    </article>
-    <div class="arrow"><span>emits</span><b>&rarr;</b></div>
-    <article class="node t3">
-      <div class="num">3</div>
-      <h2>Intermediate language</h2>
-      <p>A portable assembly, not machine code. The same file runs on Linux, Windows, and Arm.</p>
-      <span class="badge">one build</span>
-    </article>
-    <div class="arrow"><span>loads</span><b>&rarr;</b></div>
-    <article class="node t4">
-      <div class="num">4</div>
-      <h2>Just-in-time compiler</h2>
-      <p>Turns each method into machine code the first time it runs. Hot methods are recompiled with more optimization.</p>
-      <span class="badge">at runtime</span>
-    </article>
-    <div class="arrow"><span>compiles</span><b>&rarr;</b></div>
-    <article class="node t5">
-      <div class="num">5</div>
-      <h2>Machine code</h2>
-      <p>What the processor executes. It is specific to the machine it was compiled on.</p>
-      <span class="badge">per machine</span>
-    </article>
-  </div>
+  <section class="build">
+    <div class="head"><h2>1. Build</h2><span>type checks happen before anything ships</span></div>
+    <div class="row">
+      <article class="card">
+        <div class="num">1</div>
+        <h3>C# source</h3>
+        <p>The backend service and the resize worker, as two projects in one solution.</p>
+        <span class="badge">two projects</span>
+      </article>
+      <div class="arrow">&rarr;</div>
+      <article class="card">
+        <div class="num">2</div>
+        <h3>C# compiler</h3>
+        <p>Checks types and emits intermediate language. A type error stops the build, before a container exists.</p>
+        <span class="badge">build time</span>
+      </article>
+      <div class="arrow">&rarr;</div>
+      <article class="card">
+        <div class="num">3</div>
+        <h3>Managed assemblies</h3>
+        <p>The backend and worker as intermediate language. The Skia library is separate native code: <code>libSkiaSharp.so</code>.</p>
+        <span class="badge">portable</span>
+      </article>
+      <div class="arrow">&rarr;</div>
+      <article class="card">
+        <div class="num">4</div>
+        <h3>Docker image</h3>
+        <p>One Linux image with the assemblies and the native library. Render runs it as-is.</p>
+        <span class="badge">one build</span>
+      </article>
+    </div>
+  </section>
 
-  <div class="lanes">
-    <section class="lane">
-      <h3>Tiered compilation</h3>
-      <p>The runtime does not optimize everything up front.</p>
-      <div class="mini-flow">
-        <div class="mini"><strong>First call</strong><span>Quick compile, so startup is fast.</span></div>
-        <div class="mini-arrow">&rarr;</div>
-        <div class="mini"><strong>Hot method</strong><span>Recompiled with optimizations, so steady state is fast.</span></div>
-      </div>
-      <p class="note">The worker's queue loop is hot code. It gets the second pass.</p>
+  <section class="run">
+    <div class="head"><h2>2. Run</h2><span>machine code appears while the program is running</span></div>
+    <div class="row">
+      <article class="card">
+        <div class="num">5</div>
+        <h3>Container starts</h3>
+        <p>Render boots the Linux image. This is the first part of the cold start we see.</p>
+        <span class="badge">cold start</span>
+      </article>
+      <div class="arrow">&rarr;</div>
+      <article class="card">
+        <div class="num">6</div>
+        <h3>Runtime and just-in-time compiler</h3>
+        <p>Methods become machine code on first call. Methods that get hot are recompiled with optimizations.</p>
+        <span class="badge">at runtime</span>
+      </article>
+      <div class="arrow">&rarr;</div>
+      <article class="card">
+        <div class="num">7</div>
+        <h3>Backend and worker</h3>
+        <p>The backend answers requests. The worker claims jobs and resizes. After warm-up, both run optimized code.</p>
+        <span class="badge">steady state</span>
+      </article>
+    </div>
+  </section>
+
+  <div class="split">
+    <section class="split-card csharp">
+      <h2>C# manages</h2>
+      <p>The work that needs types, async calls, and clear errors.</p>
+      <ul>
+        <li><strong>Requests:</strong> routing, validation, responses.</li>
+        <li><strong>Database:</strong> the asset, variant, and job rows.</li>
+        <li><strong>Storage:</strong> signed links, size checks, reads and writes.</li>
+        <li><strong>Queue:</strong> claiming jobs, leases, retries.</li>
+      </ul>
     </section>
-
-    <section class="lane dashed">
-      <h3>Ahead-of-time option</h3>
-      <p>Skip the runtime compiler. Build a platform-specific executable instead.</p>
-      <div class="mini-flow">
-        <div class="mini"><strong>C# source</strong><span>Compiled before it ships.</span></div>
-        <div class="mini-arrow">&rarr;</div>
-        <div class="mini"><strong>Platform executable</strong><span>Runs directly on that platform.</span></div>
-      </div>
-      <p class="note">Faster startup, but one build per platform, and some libraries do not support it.</p>
+    <section class="split-card skia">
+      <h2>SkiaSharp executes</h2>
+      <p>The work that is pure pixel math, written in native code.</p>
+      <ul>
+        <li><strong>Decode:</strong> read the original once.</li>
+        <li><strong>Resize:</strong> crop, fit, pad, apply orientation.</li>
+        <li><strong>Encode:</strong> write the 200, 800, and 1600 versions.</li>
+      </ul>
+      <p style="margin-top:10px">This is why "C# is fast" is not the whole story. C# schedules the work. The native library does the pixels.</p>
     </section>
   </div>
 
@@ -256,15 +265,15 @@
     <div class="why-grid">
       <div class="why-card">
         <h3>Cold start</h3>
-        <p>The first requests pay the compile cost, not just the container boot.</p>
+        <p>Container boot plus just-in-time warm-up. The first requests pay both.</p>
       </div>
       <div class="why-card">
-        <h3>Worker loop</h3>
-        <p>The queue loop becomes hot and gets the optimized pass.</p>
+        <h3>Hot loop</h3>
+        <p>The worker's queue loop is hot code, so it gets the optimized pass.</p>
       </div>
       <div class="why-card">
-        <h3>One container</h3>
-        <p>One build runs on Linux, Windows, and Arm because the assembly is portable.</p>
+        <h3>One build</h3>
+        <p>One Linux image on Render. No per-platform build for the backend.</p>
       </div>
       <div class="why-card">
         <h3>Pixels</h3>
@@ -273,7 +282,7 @@
     </div>
   </section>
 
-  <p class="footer">The middle column is the part people miss: the output of the C# compiler is not machine code. The machine code appears later, method by method, when the program runs.</p>
+  <p class="footer">The compiler output is intermediate language, not machine code. The machine code appears later, method by method, when the container runs. That is the part that matters for this project.</p>
 </main>
 </body>
 </html>
